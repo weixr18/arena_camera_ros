@@ -1,0 +1,21 @@
+#############
+## folders ##
+#############
+build
+cmake-*
+
+#############
+##  files  ##
+#############
+launch/*.launch
+config/*.yaml
+*.*~
+*.*user.*
+*.user
+*.autosave
+CATKIN_IGNORE
+*.orig
+*~
+*.idea
+*.pyc
+*.save
