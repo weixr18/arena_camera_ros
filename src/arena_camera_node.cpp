@@ -49,6 +49,7 @@
 // Arena node
 #include <arena_camera/arena_camera_node.h>
 #include <arena_camera/encoding_conversions.h>
+#include <arena_camera/polar_channel.h>
 #include <camera_control_msgs/ExposureMsg.h>
 
 using diagnostic_msgs::DiagnosticStatus;
@@ -89,6 +90,7 @@ ArenaCameraNode::ArenaCameraNode()
   // others
   , it_(new image_transport::ImageTransport(nh_))
   , img_raw_pub_(it_->advertiseCamera("image_raw", 1))
+  , img_polarvis_pub_(it_->advertiseCamera("polar_vis", 1))
   , img_rect_pub_(nullptr)
   , expos_pub_(nh_.advertise<camera_control_msgs::ExposureMsg>("exposure_info", 20))
   , grab_imgs_raw_as_(nh_, "grab_images_raw", boost::bind(&ArenaCameraNode::grabImagesRawActionExecuteCB, this, _1),
@@ -199,7 +201,9 @@ uint32_t ArenaCameraNode::getNumSubscribersRect() const
 ////////        ArenaCameraNode::getNumSubscribers()         ////////
 uint32_t ArenaCameraNode::getNumSubscribers() const
 {
-  return img_raw_pub_.getNumSubscribers() + img_rect_pub_->getNumSubscribers();
+  uint32_t res = img_raw_pub_.getNumSubscribers() + img_rect_pub_->getNumSubscribers();
+  res += ((CameraPublisherLocal*)(&img_polarvis_pub_))->impl_->image_pub_.getNumSubscribers();
+  return res;
 }
 
 
@@ -208,6 +212,13 @@ uint32_t ArenaCameraNode::getNumSubscribersRaw() const
 {
   return ((CameraPublisherLocal*)(&img_raw_pub_))->impl_->image_pub_.getNumSubscribers();
 }
+
+////////        ArenaCameraNode::getNumSubscribersRaw()         ////////
+uint32_t ArenaCameraNode::getNumSubscribersPolarVis() const
+{
+  return ((CameraPublisherLocal*)(&img_polarvis_pub_))->impl_->image_pub_.getNumSubscribers();
+}
+
 
 
 ///// debug /////
@@ -292,24 +303,31 @@ void ArenaCameraNode::spin()
   }
 
   // get image
-  if (!isSleeping() && (img_raw_pub_.getNumSubscribers() || getNumSubscribersRect()))
+  bool has_subscribers = getNumSubscribersRaw() || getNumSubscribersPolarVis() || getNumSubscribersRect();
+  if (!isSleeping() && has_subscribers)
   {
-    if (getNumSubscribersRaw() || getNumSubscribersRect()) {
-      if (!grabImage()) {
-          ROS_INFO("Did not get image.");
-          return;
-        }
+    if (!grabImage()) {
+      ROS_INFO("Did not get image.");
+      return;
     }
-
     if (img_raw_pub_.getNumSubscribers() > 0) {
       // get actual cam_info-object in every frame, because it might have
       // changed due to a 'set_camera_info'-service call
       sensor_msgs::CameraInfoPtr cam_info(new sensor_msgs::CameraInfo(camera_info_manager_->getCameraInfo()));
       cam_info->header.stamp = img_raw_msg_.header.stamp;
-
       // Publish via image_transport
       img_raw_pub_.publish(img_raw_msg_, *cam_info);
-      ROS_INFO_ONCE("Number subscribers received");
+      ROS_INFO_ONCE("image_raw Number subscribers received");
+    }
+    if (getNumSubscribersPolarVis() > 0) {
+      sensor_msgs::CameraInfoPtr cam_info(new sensor_msgs::CameraInfo(camera_info_manager_->getCameraInfo()));
+      cv_bridge::CvImagePtr cv_img_raw = cv_bridge::toCvCopy(img_raw_msg_, img_raw_msg_.encoding);
+      cv::Mat polar_vis_img = raw2vis(cv_img_raw->image);
+      img_polarvis_msg_ = cv_bridge::CvImage(std_msgs::Header(), "bgr8", polar_vis_img).toImageMsg();
+      img_polarvis_msg_->header.stamp = img_raw_msg_.header.stamp;
+      img_polarvis_msg_->header.frame_id = cameraFrame();
+      img_polarvis_pub_.publish(*img_polarvis_msg_, *cam_info);
+      ROS_INFO_ONCE("polar_vis Number subscribers received");
     }
     if (getNumSubscribersRect() > 0 && camera_info_manager_->isCalibrated()) {
       cv_bridge_img_rect_->header.stamp = img_raw_msg_.header.stamp;
@@ -318,7 +336,7 @@ void ArenaCameraNode::spin()
       pinhole_model_->fromCameraInfo(camera_info_manager_->getCameraInfo());
       pinhole_model_->rectifyImage(cv_img_raw->image, cv_bridge_img_rect_->image);
       img_rect_pub_->publish(*cv_bridge_img_rect_);
-      ROS_INFO_ONCE("Number subscribers rect received");
+      ROS_INFO_ONCE("rect_img Number subscribers rect received");
     }
   }
 
@@ -362,7 +380,7 @@ bool ArenaCameraNode::grabImage()
       Arena::ExecuteNode(pDevice_->GetNodeMap(), "TriggerSoftware");
     }
     else {
-      
+      // do nothing.
     }
     
     pImage_ = pDevice_->GetImage(50000);

@@ -59,7 +59,6 @@ using sensor_msgs::CameraInfo;
 using sensor_msgs::CameraInfoPtr;
 
 
-void getPolarizedImage(cv::Mat& res);
 float currentGain();
 float currentExposure();
 float currentGamma();
@@ -399,14 +398,11 @@ bool ArenaCameraNode::startGrabbing()
       ROS_INFO_STREAM("[Init] Hardware trigger, waiting for 1st image... \r\n");
     }
     
-    // get image data
+    // get image data, prepare to publish
     pImage_ = pDevice_->GetImage(50000);
     pData_ = pImage_->GetData();
-
-    // publish to topic
     img_raw_msg_.data.resize(img_raw_msg_.height * img_raw_msg_.step);
     memcpy(&img_raw_msg_.data[0], pImage_->GetData(), img_raw_msg_.height * img_raw_msg_.step);
-
   }
   catch (GenICam::GenericException& e)
   {
@@ -414,15 +410,14 @@ bool ArenaCameraNode::startGrabbing()
     return false;
   }
 
-  /*------------------------------ First Image Publish------------------------------*/
+  /*------------------------------ First Raw Image preparation------------------------------*/
   img_raw_msg_.header.frame_id = arena_camera_parameter_set_.cameraFrame();
   img_raw_msg_.encoding = currentROSEncoding();
   // calculate H and W
   int original_height = (int)pImage_->GetHeight();
   int original_width = (int)pImage_->GetWidth();
-  img_raw_msg_.height = (int)pImage_->GetHeight();
-  img_raw_msg_.width = (int)pImage_->GetWidth();
-
+  img_raw_msg_.height = original_height;
+  img_raw_msg_.width = original_width;
   setupSamplingIndices(sampling_indices_, img_raw_msg_.height, img_raw_msg_.width, 100);
   // step
   /* step = full row length in bytes, img_size = (step * rows), imagePixelDepth already contains the number of channels                                   */
@@ -435,6 +430,8 @@ bool ArenaCameraNode::startGrabbing()
     auto userid = std::string(Arena::GetNodeValue<GenICam::gcstring>(pNodeMap, "DeviceUserID").c_str());
     ROS_WARN_STREAM("[Init] [" << userid << "] is not valid for camera_info_manager");
   }
+
+
 
   /*------------------------------ Init done. ------------------------------*/
   ROS_INFO_STREAM("Startup settings: "

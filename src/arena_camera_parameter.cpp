@@ -47,7 +47,6 @@ ArenaCameraParameter::ArenaCameraParameter()
   //////// mode settings ////////
   ///////////////////////////////
   , hardware_trigger_(false)
-  , visualize_polarization_(false)
   , shutter_mode_(SM_DEFAULT)
   , auto_flash_(false)
 

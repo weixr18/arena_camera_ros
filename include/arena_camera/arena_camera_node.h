@@ -134,6 +134,11 @@ protected:
   */
   uint32_t getNumSubscribersRaw() const;
 
+    /**
+  * Returns the number of subscribers for the polar vis image topic
+  */
+  uint32_t getNumSubscribersPolarVis() const;
+
   /**
   * Returns the number of subscribers for the rect image topic
   */
@@ -388,6 +393,7 @@ protected:
 
   image_transport::ImageTransport* it_;
   image_transport::CameraPublisher img_raw_pub_;
+  image_transport::CameraPublisher img_polarvis_pub_;
   ros::Publisher expos_pub_;
 
   ros::Publisher* img_rect_pub_;
@@ -397,6 +403,7 @@ protected:
   GrabImagesAS* grab_imgs_rect_as_;
 
   sensor_msgs::Image img_raw_msg_;
+  sensor_msgs::ImagePtr img_polarvis_msg_;
   cv_bridge::CvImage* cv_bridge_img_rect_;
 
   camera_info_manager::CameraInfoManager* camera_info_manager_;

@@ -161,7 +161,7 @@ add_executable(
         src/node_exposure.cpp
         src/node_getset.cpp
         src/node_init.cpp
-        src/node_polar.cpp
+        src/polar_channel.cpp
         src/arena_camera_parameter.cpp
         src/arena_camera.cpp
         src/encoding_conversions.cpp

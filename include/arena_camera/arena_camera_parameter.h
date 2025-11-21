@@ -153,11 +153,6 @@ public:
   */
   SHUTTER_MODE shutter_mode_;
 
-  /**
-  * If the camera is polarized camera, set this value to true, and
-  * s0/aop/dop will be visualized simutenuously. */
-  bool visualize_polarization_;
-
   /** Use hardware trigger means use signal from wires to trigger image 
   * grabbing, such as Line 0. For the mapping of GPIO ports and hardware 
   * channel name, see LUCID website below.
