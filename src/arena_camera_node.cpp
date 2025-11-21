@@ -295,20 +295,10 @@ void ArenaCameraNode::spin()
   if (!isSleeping() && (img_raw_pub_.getNumSubscribers() || getNumSubscribersRect()))
   {
     if (getNumSubscribersRaw() || getNumSubscribersRect()) {
-      if(arena_camera_parameter_set_.polarized_merge_) {
-        if (!grabPolarizedImage())
-        {
+      if (!grabImage()) {
           ROS_INFO("Did not get image.");
           return;
         }
-      }
-      else {
-        if (!grabImage())
-        {
-          ROS_INFO("Did not get image.");
-          return;
-        }
-      }
     }
 
     if (img_raw_pub_.getNumSubscribers() > 0) {

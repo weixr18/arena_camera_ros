@@ -403,23 +403,9 @@ bool ArenaCameraNode::startGrabbing()
     pImage_ = pDevice_->GetImage(50000);
     pData_ = pImage_->GetData();
 
-    // polarized merge & publish to topic
-    if(arena_camera_parameter_set_.polarized_merge_) {
-      int original_height = (int)pImage_->GetHeight();
-      int original_width = (int)pImage_->GetWidth();
-      cv::Mat res = cv::Mat::zeros(original_height / 2, original_width / 2, CV_8UC1);
-      getPolarizedImage(res);
-      img_raw_msg_.height = original_height / 2;
-      img_raw_msg_.width = original_width / 2;
-      img_raw_msg_.step = img_raw_msg_.width * 1;
-      int new_size = img_raw_msg_.height * img_raw_msg_.step;
-      img_raw_msg_.data.resize(new_size);
-      memcpy(&img_raw_msg_.data[0], res.data, new_size);
-    }
-    else {
-      img_raw_msg_.data.resize(img_raw_msg_.height * img_raw_msg_.step);
-      memcpy(&img_raw_msg_.data[0], pImage_->GetData(), img_raw_msg_.height * img_raw_msg_.step);
-    }
+    // publish to topic
+    img_raw_msg_.data.resize(img_raw_msg_.height * img_raw_msg_.step);
+    memcpy(&img_raw_msg_.data[0], pImage_->GetData(), img_raw_msg_.height * img_raw_msg_.step);
 
   }
   catch (GenICam::GenericException& e)
@@ -434,14 +420,9 @@ bool ArenaCameraNode::startGrabbing()
   // calculate H and W
   int original_height = (int)pImage_->GetHeight();
   int original_width = (int)pImage_->GetWidth();
-  if(arena_camera_parameter_set_.polarized_merge_) {
-    img_raw_msg_.height = original_height / 2;
-    img_raw_msg_.width = original_width / 2;
-  }
-  else {
-    img_raw_msg_.height = (int)pImage_->GetHeight();
-    img_raw_msg_.width = (int)pImage_->GetWidth();
-  }
+  img_raw_msg_.height = (int)pImage_->GetHeight();
+  img_raw_msg_.width = (int)pImage_->GetWidth();
+
   setupSamplingIndices(sampling_indices_, img_raw_msg_.height, img_raw_msg_.width, 100);
   // step
   /* step = full row length in bytes, img_size = (step * rows), imagePixelDepth already contains the number of channels                                   */

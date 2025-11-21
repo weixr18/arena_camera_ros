@@ -62,57 +62,6 @@ void calcBrightnessImage(cv::Mat& d90, cv::Mat& d45, cv::Mat& d135, cv::Mat&d0, 
 void splitCvPolarizedImage(cv::Mat& src, cv::Mat& d90, cv::Mat& d45, cv::Mat& d135, cv::Mat&d0);
 
 
-///////////////////////////////////////////////////////////////////
-////////      ArenaCameraNode::grabPolarizedImage()        ////////
-///////////////////////////////////////////////////////////////////
-
-bool ArenaCameraNode::grabPolarizedImage()
-{
-  boost::lock_guard<boost::recursive_mutex> lock(grab_mutex_);
-  try
-  {
-    // get image
-    GenApi::CStringPtr pTriggerMode = pDevice_->GetNodeMap()->GetNode("TriggerMode");
-    if (GenApi::IsWritable(pTriggerMode))
-    {
-      bool isTriggerArmed = false;
-      do
-      {
-        isTriggerArmed = Arena::GetNodeValue<bool>(pDevice_->GetNodeMap(), "TriggerArmed");
-      } while (isTriggerArmed == false);
-      Arena::ExecuteNode(pDevice_->GetNodeMap(), "TriggerSoftware");
-    }
-    pImage_ = pDevice_->GetImage(50000);
-    pData_ = pImage_->GetData();
-
-    // polarized merge
-    int original_height = (int)pImage_->GetHeight();
-    int original_width = (int)pImage_->GetWidth();
-    cv::Mat res = cv::Mat::zeros(original_height / 2, original_width / 2, CV_8UC1);
-    getPolarizedImage(res);
-
-    // img_raw_msg_.height = original_height / 2;
-    // img_raw_msg_.width = original_width / 2;
-    int new_size = img_raw_msg_.height * img_raw_msg_.step;
-    img_raw_msg_.data.resize(new_size);
-
-    memcpy(&img_raw_msg_.data[0], res.data, new_size);
-    img_raw_msg_.header.stamp = ros::Time::now();
-    pDevice_->RequeueBuffer(pImage_);
-    return true;
-  }
-  catch (GenICam::GenericException& e)
-  {
-    ROS_ERROR_STREAM("Error while grabbing first image occurred: \r\n" << e.GetDescription());
-    return false;
-  }
-  catch (cv::Exception& e){
-    ROS_ERROR_STREAM("Error while grabbing first image occurred: \r\n" << e.what());
-    return false;
-  }
-}
-
-
 
 ////////        getPolarizedImage()         ////////
 void getPolarizedImage(cv::Mat& res) 

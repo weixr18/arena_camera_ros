@@ -142,16 +142,9 @@ protected:
   /**
   * Grabs an image and stores the image in img_raw_msg_
   * @return false if an error occurred.
-  * DEPRECATED. use grabPolarizedImage() instead !!!
   */
   virtual bool grabImage();
 
-  /**
-  * Grabs an polarized image, merge its polarized pixels, 
-  * and stores the image in img_raw_msg_.
-  * @return false if an error occurred.
-  */
-  bool grabPolarizedImage();
 
   /**
   * Fills the ros CameraInfo-Object with the image dimensions

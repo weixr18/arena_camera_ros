@@ -155,9 +155,8 @@ public:
 
   /**
   * If the camera is polarized camera, set this value to true, and
-  * the 4 polarized channels will merge to 1 channel, therefore the
-  * image is a non-polarized image. */
-  bool polarized_merge_;
+  * s0/aop/dop will be visualized simutenuously. */
+  bool visualize_polarization_;
 
   /** Use hardware trigger means use signal from wires to trigger image 
   * grabbing, such as Line 0. For the mapping of GPIO ports and hardware 
